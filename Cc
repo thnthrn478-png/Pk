@@ -1,0 +1,118 @@
+-- โหลด Rayfield UI Library
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- สร้างหน้าต่าง UI
+local Window = Rayfield:CreateWindow({
+   Name = "🎨 Auto Paint & Speed Script",
+   LoadingTitle = "กำลังโหลดสคริปต์...",
+   LoadingSubtitle = "โดย AI Assistant",
+   ConfigurationSaving = {
+      Enabled = false,
+      FolderName = "RayfieldInterface",
+      FileName = "PaintScript"
+   },
+   KeySystem = false, -- ไม่ใช้ระบบใส่คีย์
+})
+
+-- สร้างแท็บหลัก
+local MainTab = Window:CreateTab("🏠 หน้าหลัก", 4483362458)
+
+-- ตัวแปรสถานะ
+local _G = _G
+_G.AutoPaint = false
+_G.SpeedEnabled = false
+_G.WalkSpeed = 16
+
+local player = game.Players.LocalPlayer
+
+-- ฟังชันก์ปรับความเร็วเดิน
+task.spawn(function()
+    while true do
+        task.wait()
+        if _G.SpeedEnabled and player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid.WalkSpeed = _G.WalkSpeed
+        elseif player.Character and player.Character:FindFirstChild("Humanoid") and not _G.SpeedEnabled then
+            player.Character.Humanoid.WalkSpeed = 16 -- ค่าเริ่มต้น
+        end
+    end
+end)
+
+-- ฟังก์ชันค้นหาบล็อกสีเขียวในกรอบรูปแล้วเดินไปหา
+task.spawn(function()
+    while true do
+        task.wait(0.2)
+        if _G.AutoPaint then
+            pcall(function()
+                -- หมายเหตุ: ชื่อ Workspace หรือ Model ของบล็อกในเกมนี้อาจต้องปรับเปลี่ยนตามโครงสร้างจริงของแมพ
+                -- ตัวอย่างนี้จะดึง Object ทั้งหมดใน Workspace ที่มีสีเขียวหรือชื่อที่เกี่ยวข้อง
+                for _, obj in pairs(workspace:GetDescendants()) do
+                    if not _G.AutoPaint then break end
+                    -- ตรวจสอบว่าเป็น Part และอยู่ในโซนกระดานวาดรูป (ปรับแก้เงื่อนไขตามชื่อชิ้นส่วนในเกมนั้นๆ)
+                    if obj:IsA("BasePart") then
+                        -- เช็คเงื่อนไขสีเขียวเบื้องต้น (BrickColor หรือ Color3) หรือเช็คจากชื่อที่เกมกำหนด
+                        local isGreen = (obj.BrickColor == BrickColor.new("Bright green") or 
+                                         obj.BrickColor == BrickColor.new("Dark green") or
+                                         (obj.Color.G > 0.5 and obj.Color.R < 0.2 and obj.Color.B < 0.2))
+                        
+                        if isGreen and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                            -- วาร์ปหรือเดินไปหาบล็อกสีเขียว
+                            player.Character.HumanoidRootPart.CFrame = obj.CFrame + Vector3.new(0, 3, 0)
+                            task.wait(0.1) -- หน่วงเวลาเล็กน้อยเพื่อให้ตัวละครสัมผัสบล็อก
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-------------------- UI Components --------------------
+
+-- ส่วนควบคุมความเร็ว
+MainTab:CreateSection("⚡ ตั้งค่าความเร็วตัวละคร")
+
+MainTab:CreateToggle({
+   Name = "เปิด/ปิด วิ่งเร็ว",
+   CurrentValue = false,
+   Flag = "SpeedToggle",
+   Callback = function(Value)
+      _G.SpeedEnabled = Value
+   end,
+})
+
+MainTab:CreateSlider({
+   Name = "ปรับระดับความเร็ว",
+   Range = {16, 200},
+   Increment = 1,
+   Suffix = "Speed",
+   CurrentValue = 16,
+   Flag = "SpeedSlider",
+   Callback = function(Value)
+      _G.WalkSpeed = Value
+   end,
+})
+
+-- ส่วนควบคุมการระบายสี
+MainTab:CreateSection("🎨 ระบบระบายสีอัตโนมัติ")
+
+MainTab:CreateToggle({
+   Name = "เปิด/ปิด วิ่งไปหาบล็อกสีเขียวออโต้",
+   CurrentValue = false,
+   Flag = "AutoPaintToggle",
+   Callback = function(Value)
+      _G.AutoPaint = Value
+      if Value then
+          Rayfield:Notify({Title = "เปิดใช้งาน", Content = "กำลังวิ่งไปหาบล็อกสีเขียวในกรอบรูป", Duration = 3})
+      else
+          Rayfield:Notify({Title = "ปิดใช้งาน", Content = "หยุดการทำงานแล้ว", Duration = 3})
+      end
+   end,
+})
+
+-- แจ้งเตือนเมื่อโหลดเสร็จ
+Rayfield:Notify({
+   Title = "โหลดสคริปต์สำเร็จ!",
+   Content = "UI Rayfield พร้อมใช้งานแล้ว",
+   Duration = 6.5,
+   Image = 4483362458,
+})
